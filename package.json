@@ -1,0 +1,31 @@
+{
+  "name": "gdg-qu-website",
+  "version": "1.0.0",
+  "description": "",
+  "homepage": "https://github.com/GDG-QU/GDG-QU-Website#readme",
+  "bugs": {
+    "url": "https://github.com/GDG-QU/GDG-QU-Website/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GDG-QU/GDG-QU-Website.git"
+  },
+  "license": "ISC",
+  "author": "",
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "build": "npm run build --prefix Frontend",
+    "test:certificates": "node --test tests/certificates.test.js"
+  },
+  "dependencies": {
+    "@supabase/server": "^1.9.2",
+    "jszip": "^3.10.1",
+    "pdf-lib": "^1.17.1",
+    "qrcode": "^1.5.4"
+  }
+}
