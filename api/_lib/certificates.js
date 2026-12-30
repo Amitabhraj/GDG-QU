@@ -60,8 +60,16 @@ export const getVerifiedContext = async (request) => {
   if (error || !context) return { response: json({ error: "Authentication service is unavailable." }, 503) };
   // Validate the access token with the project's Auth server. Never trust decoded claims alone.
   const { data: { user }, error: userError } = await context.supabaseAdmin.auth.getUser(token);
-  if (userError || !user?.email || !user.email_confirmed_at) {
+  if (userError || !user) {
+    console.warn("Portal session verification failed", {
+      status: userError?.status,
+      code: userError?.code,
+      projectHost: (() => { try { return new URL(process.env.SUPABASE_URL).host; } catch { return "unconfigured"; } })()
+    });
     return { response: json({ error: "Session could not be verified. Sign in again." }, 401) };
+  }
+  if (!user.email || !user.email_confirmed_at) {
+    return { response: json({ error: "Confirm your email before signing in." }, 403) };
   }
   return { context: { ...context, userClaims: { sub: user.id, email: user.email } } };
 };
