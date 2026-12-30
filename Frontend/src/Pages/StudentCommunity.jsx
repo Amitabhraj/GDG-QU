@@ -3,18 +3,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FiArrowLeft, FiAward, FiBookOpen, FiCalendar, FiCheckCircle, FiDownload, FiExternalLink, FiFolder, FiGitBranch, FiGrid, FiLogOut, FiMessageSquare, FiUser } from "react-icons/fi";
 import gdgLogo from "../assets/logos/gdg_long.png";
 import { supabase } from "../lib/supabase";
+import { portalUrl, readPortalJson } from "../lib/portal-api";
 import "./community-portal.css";
 
 const tabs = ["Overview","My Events","My Certificates","My Badges","My Projects","My Learning","Announcements","My Profile"];
 const icons = [FiGrid,FiCalendar,FiCheckCircle,FiAward,FiFolder,FiBookOpen,FiMessageSquare,FiUser];
 const chapterUrl = "https://gdg.community.dev/gdg-on-campus-quantum-university-roorkee-india/";
 async function request(path, token, body) {
-  const response = await fetch("/api/certificates/community/me" + path, {
+  const response = await fetch(portalUrl("community/me" + path), {
     method: body ? "POST" : "GET",
     headers: { Authorization:"Bearer " + token, "Content-Type":"application/json" },
     ...(body ? { body:JSON.stringify(body) } : {})
   });
-  const data = await response.json();
+  const data = await readPortalJson(response);
   if (!response.ok) throw Error(data.error || "Unable to load community data.");
   return data;
 }

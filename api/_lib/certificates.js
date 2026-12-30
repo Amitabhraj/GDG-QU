@@ -52,10 +52,24 @@ export const sendNodeResponse = async (res, response) => {
   res.end(body);
 };
 
-export const getAdminContext = async (request) => {
+export const getVerifiedContext = async (request) => {
   const webRequest = request instanceof Request ? request : await toWebRequest(request);
-  const { data: context, error } = await createSupabaseContext(webRequest, { auth: "user" });
-  if (error) return { response: json({ error: "Authentication required." }, 401) };
+  const token = webRequest.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
+  if (!token) return { response: json({ error: "Authentication required." }, 401) };
+  const { data: context, error } = await createSupabaseContext(webRequest, { auth: "none" });
+  if (error || !context) return { response: json({ error: "Authentication service is unavailable." }, 503) };
+  // Validate the access token with the project's Auth server. Never trust decoded claims alone.
+  const { data: { user }, error: userError } = await context.supabaseAdmin.auth.getUser(token);
+  if (userError || !user?.email || !user.email_confirmed_at) {
+    return { response: json({ error: "Session could not be verified. Sign in again." }, 401) };
+  }
+  return { context: { ...context, userClaims: { sub: user.id, email: user.email } } };
+};
+
+export const getAdminContext = async (request) => {
+  const verified = await getVerifiedContext(request);
+  if (verified.response) return verified;
+  const { context } = verified;
 
   const email = context.userClaims?.email?.trim().toLowerCase();
   if (!email) return { response: json({ error: "A verified account email is required." }, 403) };

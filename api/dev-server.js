@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import isAdmin from "./user/isAdmin.js";
 import certificateHandler from "./certificates/[...path].js";
+import portalHandler from "./portal.js";
 
 const port = Number(process.env.ADMIN_API_PORT || 3001);
 
@@ -14,6 +15,10 @@ createServer(async (request, response) => {
   };
   try {
     if (path === "/api/user/isAdmin") return await isAdmin(request, functionResponse);
+    if (path === "/api/portal") {
+      request.query = Object.fromEntries(new URL(request.url, "http://localhost").searchParams.entries());
+      return await portalHandler(request, functionResponse);
+    }
     if (path.startsWith("/api/certificates/")) {
       const suffix = path.slice("/api/certificates/".length).split("/").filter(Boolean);
       request.query = Object.fromEntries(new URL(request.url, "http://localhost").searchParams.entries());
