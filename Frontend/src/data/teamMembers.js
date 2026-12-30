@@ -102,7 +102,7 @@ const teamMembers = [
   {
     id: "piyush-kumar",
     name: "Piyush Kumar",
-    position: "GDG Core Team",
+    position: "Core Team",
     university: "Quantum University Roorkee",
     image: piyushKumar,
     badge: "Core Team",
