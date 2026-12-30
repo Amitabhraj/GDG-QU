@@ -111,7 +111,7 @@ export default function StudentCommunity() {
       </div>
       <Panel title="Projects & Contributions">
         <p>{approved} approved projects</p>
-        {contributions?.available ? <><p>{contributions.count}{contributions.has_more ? "+" : ""} commits in GDG-QU-Website</p>
+          {contributions?.available ? <><p>{contributions.count}{contributions.has_more ? "+" : ""} commits in mayo-byte07/GDG-QU</p>
           {contributions.commits.map(c => <article className="community-row" key={c.sha}><div><strong>{c.message}</strong><p>{c.date?.slice(0,10)}</p><External href={c.url}>View commit</External></div></article>)}</>
           : <p className="cert-muted">{contributions?.reason || "Contribution data appears after a GitHub profile is linked."}</p>}
       </Panel>

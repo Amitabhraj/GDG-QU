@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   FaGithub,
   FaCodeBranch,
@@ -115,12 +115,10 @@ const ContributionPath = () => {
   const [hasMoreApiData, setHasMoreApiData] = useState(true);
 
   // CONFIGURATION
-  const REPO_OWNER = "GDG-QU";
-  const REPO_NAME = "GDG-QU-Website";
-  const FETCH_BATCH_SIZE = 30;
+  const nextApiPage = useRef(1);
   const DISPLAY_PER_PAGE = 6;
   const CACHE_DURATION = 3600000; // 1 Hour
-  const CACHE_KEY = "gdg_commits_v3_deduped";
+  const CACHE_KEY = "mayo_byte07_gdg_qu_commits_v1";
 
   // --- 1. INITIAL LOAD (Load Cache OR Fetch Batch 1) ---
   useEffect(() => {
@@ -137,14 +135,22 @@ const ContributionPath = () => {
         cachedTime &&
         now - parseInt(cachedTime) < CACHE_DURATION
       ) {
-        const parsedData = JSON.parse(cachedData);
-        setAllCommits(parsedData);
-        setIsLoading(false);
-        return;
+        try {
+          const parsedData = JSON.parse(cachedData);
+          if (Array.isArray(parsedData.commits)) {
+            setAllCommits(parsedData.commits);
+            setHasMoreApiData(parsedData.hasMore);
+            nextApiPage.current = 2;
+            setIsLoading(false);
+            return;
+          }
+        } catch {
+          // Ignore an invalid cache and fetch fresh history.
+        }
       }
 
       // No valid cache? Fetch the very first batch
-      await fetchNextBatch(0); // 0 existing items, so fetch Page 1
+      await fetchNextBatch(1);
       setIsLoading(false);
     };
 
@@ -152,33 +158,27 @@ const ContributionPath = () => {
   }, []);
 
   // --- 2. SMART FETCH FUNCTION ---
-  // Calculates which API page to fetch based on how many items we ALREADY have.
-  const fetchNextBatch = async (currentLength) => {
+  const fetchNextBatch = async (apiPageToFetch) => {
     try {
-      // Logic: If we have 30 items, we need API Page 2. If 60, API Page 3.
-      // Math: (30 / 30) + 1 = 2.
-      const apiPageToFetch = Math.floor(currentLength / FETCH_BATCH_SIZE) + 1;
-
-      console.log(
-        `Fetching API Page ${apiPageToFetch} because we have ${currentLength} items.`
-      );
-
+      setError(null);
       const response = await fetch(
-        `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/commits?per_page=${FETCH_BATCH_SIZE}&page=${apiPageToFetch}`
+        `/api/github-commits?page=${apiPageToFetch}`
       );
-
+      const data = await response.json().catch(() => null);
       if (!response.ok) {
-        throw new Error(
-          response.status === 403
-            ? "GitHub Rate Limit Reached"
-            : "Failed to load"
-        );
+        throw new Error(data?.error || "GitHub history is temporarily unavailable.");
       }
-
-      const newData = await response.json();
-
-      if (newData.length < FETCH_BATCH_SIZE) {
-        setHasMoreApiData(false);
+      if (!Array.isArray(data?.commits)) throw new Error("Invalid GitHub history response.");
+      const newData = data.commits;
+      nextApiPage.current = apiPageToFetch + 1;
+      setHasMoreApiData(Boolean(data.hasMore));
+      if (apiPageToFetch === 1) {
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+          localStorage.setItem(`${CACHE_KEY}_time`, Date.now().toString());
+        } catch {
+          // The feed still works when browser storage is unavailable.
+        }
       }
 
       setAllCommits((prevCommits) => {
@@ -198,14 +198,10 @@ const ContributionPath = () => {
 
         const updatedList = [...prevCommits, ...uniqueNewData];
 
-        // Update Cache
-        localStorage.setItem(CACHE_KEY, JSON.stringify(updatedList));
-        localStorage.setItem(`${CACHE_KEY}_time`, Date.now().toString());
-
         return updatedList;
       });
 
-      return true;
+      return data;
     } catch (err) {
       console.error(err);
       setError(err.message);
@@ -230,14 +226,15 @@ const ContributionPath = () => {
 
       setIsFetchingMore(true);
 
-      // Pass the CURRENT length so the fetcher knows which API page to ask for
-      const success = await fetchNextBatch(allCommits.length);
-
-      setIsFetchingMore(false);
-
-      if (success) {
-        setCurrentPage(nextPage);
+      const knownShas = new Set(allCommits.map((commit) => commit.sha));
+      while (knownShas.size <= neededStartIndex) {
+        const result = await fetchNextBatch(nextApiPage.current);
+        if (!result) break;
+        result.commits.forEach((commit) => knownShas.add(commit.sha));
+        if (!result.hasMore) break;
       }
+      setIsFetchingMore(false);
+      if (knownShas.size > neededStartIndex) setCurrentPage(nextPage);
     }
   };
 
@@ -482,7 +479,10 @@ const ContributionPath = () => {
         </div>
 
         {/* --- Pagination --- */}
-        {!error && allCommits.length > 0 && (
+        {error && allCommits.length > 0 && (
+          <p role="alert" className="mt-6 text-center text-red-700">{error} Use Older to retry.</p>
+        )}
+        {allCommits.length > 0 && (
           <div className="mt-20 flex justify-center items-center gap-6">
             <button
               onClick={handlePrevPage}

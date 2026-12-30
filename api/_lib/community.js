@@ -135,7 +135,7 @@ export async function communityStudent(req, parts) {
     const cached = contributionCache.get(key);
     if (cached && cached.expires > Date.now()) return json(cached.data);
     try {
-      const response = await fetch("https://api.github.com/repos/GDG-QU/GDG-QU-Website/commits?per_page=100&author=" + encodeURIComponent(login), {
+      const response = await fetch("https://api.github.com/repos/mayo-byte07/GDG-QU/commits?per_page=100&author=" + encodeURIComponent(login), {
         headers: { Accept: "application/vnd.github+json", "User-Agent": "GDG-QU-Community" }, signal: AbortSignal.timeout(8000)
       });
       if (!response.ok) return json({ available: false, reason: "GitHub contributions are temporarily unavailable." });
