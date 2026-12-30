@@ -7,9 +7,11 @@ import {
   FaBars,
   FaTimes,
   FaProjectDiagram,
+  FaUserCircle,
 } from "react-icons/fa";
 import gdg_long from "../assets/logos/gdg_long.png";
 import { Link, useLocation } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 const colors = {
   blue: "#4285f4",
@@ -42,6 +44,7 @@ const navLinks = [
 ];
 
 const Navbar = () => {
+  const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation(); // Hook to get current URL path
@@ -116,6 +119,9 @@ const Navbar = () => {
                 </span>
               </Link>
             ))}
+            <Link to={user ? "/dashboard" : "/signin"} className="ml-3 inline-flex items-center gap-2 rounded-xl bg-[#1a73e8] px-4 py-2.5 font-medium text-white hover:bg-[#185abc]">
+              <FaUserCircle /> {user ? "My Dashboard" : "Sign in / Sign up"}
+            </Link>
           </div>
 
           {/* Mobile / Tablet Hamburger */}
@@ -166,6 +172,9 @@ const Navbar = () => {
                 <span>{link.name}</span>
               </Link>
             ))}
+            <Link to={user ? "/dashboard" : "/signin"} onClick={() => setIsOpen(false)} className="flex items-center gap-3 rounded-xl bg-[#1a73e8] p-4 font-medium text-white">
+              <FaUserCircle /> {user ? "My Dashboard" : "Sign in / Sign up"}
+            </Link>
 
           </div>
         </div>

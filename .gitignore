@@ -143,3 +143,10 @@ tmp/
 
 .npm-cache/
 tmp/
+.env
+.env.local
+.env.*.local
+Frontend/.env
+Frontend/.env.local
+*.env
+!*.env.sample

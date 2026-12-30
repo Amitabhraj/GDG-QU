@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from "react-router-dom";
 import JSZip from "jszip";
 import { FiGrid, FiAward, FiLayers, FiFileText, FiCalendar, FiLayout, FiActivity, FiUsers, FiRefreshCw, FiLogOut, FiArrowLeft, FiCheckCircle, FiSlash, FiShield, FiInbox } from "react-icons/fi";
 import gdgLogo from "../assets/logos/gdg_long.png";
+import CommunityWorkspace, { CommunityStats } from "./CommunityWorkspace";
 import { supabase } from "../lib/supabase";
 import { parseCsv as parseCsvFile } from "../lib/certificate-import";
 import "./certificate-admin.css";
@@ -46,27 +47,31 @@ export function CertificateLogin() {
   return <main className="cert-login"><form onSubmit={submit} className="cert-login-card"><span className="cert-kicker">GDG QU · CERTIFICATE ADMIN</span><h1>Sign in</h1><p>Use your authorized administrator account.</p><label>Email<input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></label><label>Password<input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label>{error && <p className="cert-error">{error}</p>}<button disabled={busy}>{busy ? "Checking access…" : "Continue"}</button></form></main>;
 }
 
-const NAV = ["Overview", "Issue", "Bulk generation", "Certificates", "Events", "Templates", "Activity", "Administrators"];
-const navIcons = { Overview: FiGrid, Issue: FiAward, "Bulk generation": FiLayers, Certificates: FiFileText, Events: FiCalendar, Templates: FiLayout, Activity: FiActivity, Administrators: FiUsers };
+const NAV = ["Overview", "Members", "Event Records", "Certificates", "Badges", "Projects", "Resources", "Announcements", "Analytics", "Activity", "Administrators"];
+const navIcons = { Overview: FiGrid, Members: FiUsers, "Event Records": FiCalendar, Certificates: FiFileText, Badges: FiAward, Projects: FiLayers, Resources: FiLayout, Announcements: FiActivity, Analytics: FiShield, Activity: FiRefreshCw, Administrators: FiUsers };
 const statIcons = { Issued: FiAward, Active: FiCheckCircle, Revoked: FiSlash, Events: FiCalendar, Verifications: FiShield };
+const certificateTabs = ["Issued certificates", "Issue", "Bulk generation", "Templates", "Certificate events", "Verify"];
 const sectionDescriptions = {
-  Overview: "Monitor certificates, events and recent activity.",
-  Issue: "Create a certificate for an individual recipient.",
-  "Bulk generation": "Upload and validate participants for batch issuance.",
-  Certificates: "Search, download and manage issued certificates.",
-  Events: "Manage events and their certificate categories.",
-  Templates: "Manage certificate artwork and layouts.",
+  Overview: "Monitor community achievements and recent activity.",
+  Members: "Manage student profiles and community access.",
+  "Event Records": "Link official GDG events and maintain participation records.",
+  Certificates: "Issue, manage and verify community certificates.",
+  Badges: "Create badges, check eligibility and recognize achievements.",
+  Projects: "Review student submissions and feature community projects.",
+  Resources: "Publish learning roadmaps, tutorials and workshop materials.",
+  Announcements: "Publish updates for the community.",
+  Analytics: "Explore community participation and achievements.",
   Activity: "Review recent administrative actions.",
-  Administrators: "Manage access to certificate administration.",
+  Administrators: "Manage access to community administration.",
 };
 const roleCan = (role, action) => role === "super_admin" || role === "certificate_manager" || (role === "event_manager" && ["Issue", "Bulk generation", "Events"].includes(action));
 
 export default function CertificateAdmin() {
   const navigate = useNavigate();
   const [token, setToken] = useState(""); const [role, setRole] = useState("");
-  const [section, setSection] = useState("Overview"); const [loading, setLoading] = useState(true);
+  const [section, setSection] = useState("Overview"); const [certificateTab, setCertificateTab] = useState("Issued certificates"); const [loading, setLoading] = useState(true);
   const [error, setError] = useState(""); const [notice, setNotice] = useState("");
-  const [dashboard, setDashboard] = useState(null); const [events, setEvents] = useState([]); const [templates, setTemplates] = useState([]);
+  const [revision, setRevision] = useState(0); const [dashboard, setDashboard] = useState(null); const [events, setEvents] = useState([]); const [templates, setTemplates] = useState([]);
   const refresh = useCallback(async (currentToken = token) => {
     if (!currentToken) return;
     try {
@@ -107,16 +112,29 @@ export default function CertificateAdmin() {
   const signOut = async () => { await supabase?.auth.signOut(); navigate("/admin/login", { replace: true }); };
   if (loading) return <main className="cert-admin-loading">Loading certificate workspace…</main>;
   if (!token) return <Navigate to="/admin/login" replace />;
-  return <main className="cert-admin"><aside className="cert-sidebar"><div className="cert-brand"><img src={gdgLogo} alt="Google Developer Group on Campus, Quantum University" /></div><p className="cert-kicker">Certificate management</p><nav className="cert-nav" aria-label="Certificate administration">{NAV.filter((item) => item !== "Administrators" || role === "super_admin").map((item) => { const Icon = navIcons[item]; return <button key={item} aria-current={section === item ? "page" : undefined} className={section === item ? "active" : ""} onClick={() => setSection(item)}><Icon aria-hidden="true" /><span>{item}</span></button>; })}</nav><div className="cert-sidebar-bottom"><span>{typeof role === "string" ? role.replaceAll("_", " ") : "Role unavailable"}</span><button onClick={signOut}><FiLogOut aria-hidden="true" /> Sign out</button><a href="/"><FiArrowLeft aria-hidden="true" /> Back to website</a></div></aside><section className="cert-workspace"><header><div><span className="cert-kicker">GDG QU ADMINISTRATION</span><h1>{section}</h1><p className="cert-description">{sectionDescriptions[section]}</p></div><button className="cert-secondary" onClick={() => refresh()}><FiRefreshCw aria-hidden="true" /> Refresh</button></header>{error && <div className="cert-alert cert-error">{error}</div>}{notice && <div className="cert-alert">{notice}<button onClick={() => setNotice("")}>×</button></div>}
-    {section === "Overview" && <Overview data={dashboard} />}
-    {section === "Events" && <Events events={events} token={token} role={role} run={run} />}
-    {section === "Templates" && <Templates templates={templates} token={token} role={role} run={run} />}
-    {section === "Issue" && <Issue events={events} templates={templates} token={token} role={role} run={run} />}
-    {section === "Bulk generation" && <Bulk events={events} templates={templates} token={token} role={role} run={run} />}
-    {section === "Certificates" && <Certificates token={token} run={run} role={role} events={events} />}
+  return <main className="cert-admin"><aside className="cert-sidebar"><div className="cert-brand"><img src={gdgLogo} alt="Google Developer Group on Campus, Quantum University" /></div><p className="cert-kicker">Community management</p><nav className="cert-nav" aria-label="Community administration">{NAV.filter((item) => item !== "Administrators" || role === "super_admin").map((item) => { const Icon = navIcons[item]; return <button key={item} aria-current={section === item ? "page" : undefined} className={section === item ? "active" : ""} onClick={() => setSection(item)}><Icon aria-hidden="true" /><span>{item}</span></button>; })}</nav><div className="cert-sidebar-bottom"><span>{typeof role === "string" ? role.replaceAll("_", " ") : "Role unavailable"}</span><button onClick={signOut}><FiLogOut aria-hidden="true" /> Sign out</button><a href="/"><FiArrowLeft aria-hidden="true" /> Back to website</a></div></aside><section className="cert-workspace"><header><div><span className="cert-kicker">GDG QU ADMINISTRATION</span><h1>{section}</h1><p className="cert-description">{sectionDescriptions[section]}</p></div><button className="cert-secondary" onClick={() => { setRevision(n => n + 1); refresh(); }}><FiRefreshCw aria-hidden="true" /> Refresh</button></header>{error && <div className="cert-alert cert-error">{error}</div>}{notice && <div className="cert-alert">{notice}<button onClick={() => setNotice("")}>×</button></div>}
+    {section === "Overview" && <><CommunityStats api={api} token={token} revision={revision} /><Overview data={dashboard} /></>}
+    {section === "Certificates" && certificateTab === "Certificate events" && <Events events={events} token={token} role={role} run={run} />}
+    {section === "Certificates" && certificateTab === "Templates" && <Templates templates={templates} token={token} role={role} run={run} />}
+    {section === "Certificates" && certificateTab === "Issue" && <Issue events={events} templates={templates} token={token} role={role} run={run} />}
+    {section === "Certificates" && certificateTab === "Bulk generation" && <Bulk events={events} templates={templates} token={token} role={role} run={run} />}
+    {section === "Certificates" && certificateTab === "Issued certificates" && <Certificates token={token} run={run} role={role} events={events} />}
+    {section === "Certificates" && <div className="community-tabs" role="tablist" aria-label="Certificate tools">{certificateTabs.map(t => <button key={t} role="tab" aria-selected={certificateTab === t} className={certificateTab === t ? "selected" : ""} onClick={() => setCertificateTab(t)}>{t}</button>)}</div>}
+    {section === "Certificates" && certificateTab === "Verify" && <VerifyLookup />}
+    {["Members","Event Records","Badges","Projects","Resources","Announcements","Analytics"].includes(section) && <CommunityWorkspace key={section} section={section} api={api} token={token} role={role} revision={revision} onNavigate={setSection} onChange={() => refresh()} />}
     {section === "Activity" && <Activity data={dashboard?.activity || []} />}
     {section === "Administrators" && role === "super_admin" && <Administrators token={token} run={run} />}
   </section></main>;
+}
+
+function VerifyLookup() {
+  const navigate = useNavigate();
+  const [certificateId, setCertificateId] = useState("");
+  return <section className="cert-panel"><h2>Verify a certificate</h2>
+    <form className="cert-form-grid" onSubmit={e => { e.preventDefault(); navigate("/verify/" + encodeURIComponent(certificateId.trim().toUpperCase())); }}>
+      <label>Certificate ID<input value={certificateId} onChange={e => setCertificateId(e.target.value)} placeholder="GDGQU-2026-…" required pattern="GDGQU-[0-9]{4}-[A-Fa-f0-9]{16}" /></label>
+      <button type="submit">Open verification</button>
+    </form></section>;
 }
 
 function Overview({ data }) {
@@ -126,7 +144,10 @@ function Overview({ data }) {
 
 function Events({ events, token, role, run }) {
   const allowed = roleCan(role, "Events");
-  return <><section className="cert-panel"><h2>Create certificate event</h2>{allowed ? <form className="cert-form-grid" onSubmit={(e) => { e.preventDefault(); const form = e.currentTarget; const f = new FormData(form); const categories = f.get("categories").split(",").map((x) => x.trim()).filter(Boolean); run(() => api("events", token, { method: "POST", body: JSON.stringify({ name: f.get("name"), description: f.get("description"), event_date: f.get("event_date") || null, issue_date: f.get("issue_date") || undefined, organization: f.get("organization"), status: "published", categories, default_category: categories[0] || "Participant" }) }), "Event created.").then(() => form.reset()); }}><label>Event name<input name="name" minLength="2" required /></label><label>Event date<input name="event_date" type="date" /></label><label>Issue date<input name="issue_date" type="date" /></label><label>Organization<input name="organization" defaultValue="GDG on Campus, Quantum University" /></label><label className="wide">Categories (comma-separated)<input name="categories" defaultValue="Participant, Winner, Volunteer, Speaker" /></label><label className="wide">Description<textarea name="description" rows="2" /></label><button>Create event</button></form> : <p>Only certificate or event managers can create events.</p>}</section><section className="cert-panel"><h2>Certificate events</h2><Rows rows={events} empty="No events yet." fields={[["name", "Event"], ["event_date", "Event date"], ["issue_date", "Issue date"], ["status", "Status"]]} /></section></>;
+  const [linkedId, setLinkedId] = useState("");
+  const [communityEvents, setCommunityEvents] = useState([]);
+  useEffect(() => { let alive = true; api("community/event-options",token).then(r => { if (alive) setCommunityEvents(r.events || []); }).catch(() => {}); return () => { alive = false; }; }, [token]);
+  return <><section className="cert-panel"><h2>Create certificate event</h2>{allowed ? <form className="cert-form-grid" onSubmit={(e) => { e.preventDefault(); const form = e.currentTarget; const f = new FormData(form); const categories = f.get("categories").split(",").map((x) => x.trim()).filter(Boolean); run(() => api("events", token, { method: "POST", body: JSON.stringify({ name: f.get("name"), community_event_id: f.get("community_event_id") || undefined, description: f.get("description"), event_date: f.get("event_date") || null, issue_date: f.get("issue_date") || undefined, organization: f.get("organization"), status: "published", categories, default_category: categories[0] || "Participant" }) }), "Event created.").then(() => { form.reset(); setLinkedId(""); }); }}><label className="wide">Link GDG event (optional)<select name="community_event_id" value={linkedId} onChange={e => setLinkedId(e.target.value)}><option value="">Enter certificate event manually</option>{communityEvents.map(e => <option key={e.id} value={e.id}>{e.title}</option>)}</select></label><label>Event name<input name="name" minLength="2" required={!linkedId} disabled={!!linkedId} placeholder={linkedId ? communityEvents.find(e => e.id === linkedId)?.title : ""} /></label><label>Event date<input name="event_date" type="date" disabled={!!linkedId} /></label><label>Issue date<input name="issue_date" type="date" /></label><label>Organization<input name="organization" defaultValue="GDG on Campus, Quantum University" /></label><label className="wide">Categories (comma-separated)<input name="categories" defaultValue="Participant, Winner, Volunteer, Speaker" /></label><label className="wide">Description<textarea name="description" rows="2" /></label><button>Create event</button></form> : <p>Only certificate or event managers can create events.</p>}</section><section className="cert-panel"><h2>Certificate event settings</h2><Rows rows={events} empty="No events yet." fields={[["name", "Event"], ["event_date", "Event date"], ["issue_date", "Issue date"], ["status", "Status"]]} /></section></>;
 }
 
 function Templates({ templates, token, role, run }) {

@@ -10,6 +10,8 @@ import Protected from "./utils/Protected";
 import ContactPage from "./Pages/Contact";
 import CertificateAdmin, { CertificateLogin } from "./Pages/CertificateAdmin";
 import CertificateVerification from "./Pages/CertificateVerification";
+import StudentCommunity from "./Pages/StudentCommunity";
+import StudentSignIn, { ResetStudentPassword } from "./Pages/StudentSignIn";
 
 //TODO: Modularize the whole thing later
 function App() {
@@ -22,9 +24,12 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/team" element={<Team />} />
             <Route path="/events" element={<Event />} />
-            <Route path="/login" element={<Navigate to="/" replace />} />
+            <Route path="/login" element={<Navigate to="/signin" replace />} />
+            <Route path="/signin" element={<StudentSignIn />} />
+            <Route path="/reset-password" element={<ResetStudentPassword />} />
             <Route path="/contributions" element={<Contributions />} />
             <Route path="/contact" element={<ContactPage />} />
+            <Route path="/community" element={<Navigate to="/dashboard" replace />} />
             <Route
               path="/profile"
               element={
@@ -35,6 +40,7 @@ function App() {
             />
           </Route>
 
+          <Route path="/dashboard" element={<StudentCommunity />} />
           <Route path="/verify/:certificateId" element={<CertificateVerification />} />
           <Route path="/admin/login" element={<CertificateLogin />} />
           <Route path="/admin/certificates" element={<CertificateAdmin />} />

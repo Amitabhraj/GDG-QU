@@ -1,0 +1,82 @@
+.community-tabs { display:flex; gap:6px; flex-wrap:wrap; padding:6px; margin:0 0 20px; border:1px solid #e1e6ef; border-radius:14px; background:#fff; }
+.community-tabs button,.community-student-nav button { border:0; border-radius:10px; background:transparent; padding:10px 14px; color:#5f6368; font:inherit; font-weight:600; cursor:pointer; }
+.community-tabs button.selected,.community-student-nav button.selected { background:#e8f0fe; color:#185abc; }
+.community-heading { margin:0 0 14px; }
+.community-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin:0 0 22px; }
+.community-panel-head,.community-row,.community-actions { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.community-panel-head h2 { margin-bottom:3px; }
+.community-panel-head p { margin:0; }
+.community-editor { padding:18px; margin:16px 0; border:1px solid #dbe5f5; border-radius:14px; background:#f8faff; }
+.community-editor h3 { margin:0; font-weight:700; }
+.community-actions { justify-content:flex-start; flex-wrap:wrap; }
+.community-check { display:flex !important; align-items:center; gap:8px; }
+.community-check input,.community-steps input { width:auto !important; }
+.community-search { display:flex; align-items:center; gap:10px; border:1px solid #dadce0; border-radius:10px; padding:0 12px; margin:16px 0; color:#5f6368; }
+.community-search input { border:0; outline:0; padding:11px 0; flex:1; min-width:0; font:inherit; background:transparent; }
+.community-search:focus-within { outline:2px solid #8ab4f8; }
+.community-list { display:grid; gap:8px; }
+.community-row { padding:14px 0; border-bottom:1px solid #e8eaed; align-items:flex-start; overflow-wrap:anywhere; }
+.community-row strong { font-weight:700; }
+.community-row p { color:#5f6368; font-size:14px; margin:4px 0; white-space:pre-wrap; }
+.community-row a,.community-external { color:#185abc; font-weight:600; font-size:14px; display:inline-flex; align-items:center; gap:5px; margin-right:10px; }
+.community-actions { flex-wrap:wrap; }
+.community-bar { display:grid; grid-template-columns:minmax(90px,1fr) minmax(80px,2fr) 35px; align-items:center; gap:12px; margin:12px 0; font-size:14px; }
+.community-bar div { background:#e8f0fe; border-radius:20px; height:10px; overflow:hidden; }
+.community-bar i { display:block; background:#4285f4; height:100%; }
+.community-student { min-height:75vh; padding:clamp(20px,4vw,55px) 16px; background:#f8faff; color:#202124; font-family:"Google Sans",Arial,sans-serif; }
+.community-student-inner { max-width:1100px; margin:auto; }
+.community-student > .cert-login-card { margin:25px auto; }
+.community-student-header { display:flex; align-items:center; justify-content:space-between; gap:15px; margin-bottom:20px; }
+.community-student h1 { font-size:clamp(26px,4vw,38px); font-weight:700; margin:5px 0; }
+.community-student h2 { font-size:20px; font-weight:700; margin:0 0 15px; }
+.community-student-header p { color:#5f6368; }
+.community-student-nav { display:flex; flex-wrap:wrap; gap:5px; margin:0 0 22px; }
+.community-student-nav button { display:flex; align-items:center; gap:7px; }
+.community-stat-button { text-align:left; cursor:pointer; font:inherit; }
+.community-stat-button:hover { border-color:#8ab4f8; background:#f5f9ff; }
+.community-stat-button:focus-visible { outline:3px solid #8ab4f8; outline-offset:2px; }
+.community-student .cert-panel { margin-bottom:18px; }
+.community-student .cert-panel > p { color:#5f6368; }
+.community-student .community-row strong svg { display:inline-block; vertical-align:middle; color:#1967d2; }
+.community-steps { display:grid; gap:8px; margin-top:12px; }
+.community-steps label { display:flex; gap:8px; align-items:center; }
+@media(max-width:600px) { .community-row,.community-panel-head { flex-wrap:wrap; } .community-student-header { align-items:flex-start; flex-wrap:wrap; } .community-actions { justify-content:flex-start; } }
+
+.community-student {
+  display:grid; grid-template-columns:252px minmax(0,1fr);
+  min-height:100vh; padding:0; background:radial-gradient(ellipse at top right,#eaf2ff,#f8faff 40%);
+}
+.student-sidebar {
+  position:sticky; top:0; height:100vh; overflow-y:auto;
+  display:flex; flex-direction:column; gap:8px; padding:24px 16px 20px;
+  background:white; border-right:1px solid #e1e6ef;
+}
+.student-sidebar-brand { padding:4px 8px 22px; }
+.student-sidebar-brand img { width:100%; height:auto; display:block; }
+.student-sidebar .cert-kicker { margin:4px 10px 8px; color:#5f6368; }
+.student-sidebar .community-student-nav { display:grid; gap:5px; margin:0; }
+.student-sidebar .community-student-nav button {
+  display:flex; align-items:center; gap:12px; text-align:left;
+  padding:12px 13px; border-radius:12px; font-size:15px;
+}
+.student-sidebar .community-student-nav button svg { width:19px; height:19px; flex:none; }
+.student-sidebar .community-student-nav button:hover,.student-sidebar-bottom a:hover,.student-sidebar-bottom button:hover { background:#f1f5fc; color:#185abc; }
+.student-sidebar-bottom { margin-top:auto; border-top:1px solid #e8eaed; padding:16px 8px 0; display:grid; gap:6px; }
+.student-sidebar-bottom span { color:#5f6368; font-size:13px; overflow-wrap:anywhere; padding:4px; }
+.student-sidebar-bottom a,.student-sidebar-bottom button {
+  display:flex; align-items:center; gap:12px; padding:9px 5px; border:0;
+  border-radius:9px; background:transparent; color:#5f6368; font:inherit; text-decoration:none; cursor:pointer;
+}
+.community-student-inner { width:100%; max-width:1560px; min-width:0; padding:36px clamp(20px,4vw,64px) 48px; }
+.community-student-header { margin-bottom:28px; }
+.community-student-header h1 { letter-spacing:-.035em; }
+@media(max-width:800px) {
+  .community-student { grid-template-columns:1fr; }
+  .student-sidebar { position:static; height:auto; border-right:0; border-bottom:1px solid #e1e6ef; padding:14px 16px; }
+  .student-sidebar-brand { width:220px; max-width:65%; padding:0; }
+  .student-sidebar .cert-kicker { margin:4px 0; }
+  .student-sidebar .community-student-nav { display:flex; flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; }
+  .student-sidebar .community-student-nav button { flex:none; white-space:nowrap; padding:9px; }
+  .student-sidebar-bottom { display:flex; flex-wrap:wrap; align-items:center; padding:4px 0 0; margin:0; }
+  .community-student-inner { padding:24px 16px 36px; }
+}

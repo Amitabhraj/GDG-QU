@@ -6,6 +6,7 @@ import {
 } from "../_lib/certificates.js";
 import { renderAndStoreCertificate, verificationUrl } from "../_lib/render-certificate.js";
 import { CATEGORIES, classifyParticipants, newCertificateId } from "../_lib/certificate-utils.js";
+import { communityAdmin, communityStudent } from "../_lib/community.js";
 
 const dbOf = (ctx) => ctx.supabaseAdmin;
 const errorResponse = (e) => json({ error: e?.message || "Request failed." }, e?.status || (e instanceof SyntaxError ? 400 : 500));
@@ -107,10 +108,12 @@ export default async function handler(req, res) {
   const method = req.method || "GET";
   try {
     if (parts[0] === "verify" && parts[1] && method === "GET") return send(res, await verify(req, parts[1]));
+    if (parts[0] === "community" && parts[1] === "me") return send(res, await communityStudent(req, parts.slice(2)));
     const contextResult = await getAdminContext(req);
     if (contextResult.response) return send(res, contextResult.response);
     const { context: ctx, admin, email } = contextResult;
     const db = dbOf(ctx);
+    if (parts[0] === "community") return send(res, await communityAdmin(req, ctx, admin, email, parts.slice(1)));
     if (parts[0] === "access" && method === "GET") return send(res, json({ email, role: admin.role }));
     if (parts[0] === "dashboard" && method === "GET") return send(res, await dashboard(db));
     if (parts[0] === "admins") {
@@ -148,15 +151,25 @@ export default async function handler(req, res) {
       }
       if (method === "POST") {
         const denied = requireRoles(admin, ["certificate_manager", "event_manager"]); if (denied) return send(res, denied);
-        const b = await body(req); const name = cleanText(b.name, 180);
+        const b = await body(req);
+        let linkedEvent = null;
+        if (b.community_event_id) {
+          if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(b.community_event_id)) return send(res, json({ error: "Invalid community event." }, 400));
+          const result = await db.from("community_events").select("id,title,event_date").eq("id", b.community_event_id).eq("archived", false).maybeSingle();
+          if (result.error) throw result.error;
+          if (!result.data) return send(res, json({ error: "Community event not found." }, 404));
+          linkedEvent = result.data;
+        }
+        const name = cleanText(linkedEvent?.title || b.name, 180);
         if (name.length < 2) return send(res, json({ error: "Event name is required." }, 400));
         const categories = [...new Set((Array.isArray(b.categories) ? b.categories : ["Participant"]).filter((v) => CATEGORIES.includes(v)))];
         if (!categories.length) categories.push("Participant");
         const defaultCategory = categories.includes(b.default_category) ? b.default_category : categories[0];
-        const eventDate = b.event_date || null;
+        const eventDate = linkedEvent?.event_date || b.event_date || null;
         const issueDate = b.issue_date || new Date().toISOString().slice(0, 10);
         if ((eventDate && !isDate(eventDate)) || !isDate(issueDate)) return send(res, json({ error: "Event and issue dates must use a valid YYYY-MM-DD date." }, 400));
-        const { data, error } = await db.from("certificate_events").insert({ name, description: cleanText(b.description, 5000), event_date: eventDate, organization: cleanText(b.organization, 180) || "GDG on Campus, Quantum University", issue_date: issueDate, default_category: defaultCategory, categories, status: ["draft", "published", "closed"].includes(b.status) ? b.status : "draft", created_by: ctx.userClaims?.sub }).select("*").single();
+        const { data, error } = await db.from("certificate_events").insert({ name, ...(linkedEvent ? { community_event_id: linkedEvent.id } : {}), description: cleanText(b.description, 5000), event_date: eventDate, organization: cleanText(b.organization, 180) || "GDG on Campus, Quantum University", issue_date: issueDate, default_category: defaultCategory, categories, status: ["draft", "published", "closed"].includes(b.status) ? b.status : "draft", created_by: ctx.userClaims?.sub }).select("*").single();
+        if (error?.code === "23505") return send(res, json({ error: "Certificate settings already exist for this GDG event." }, 409));
         if (error) throw error;
         if (admin.role === "event_manager") {
           const { error: accessError } = await db.from("certificate_event_access").insert({ event_id: data.id, admin_email: email });
