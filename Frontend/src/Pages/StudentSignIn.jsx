@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
-import { FaGithub, FaGoogle } from "react-icons/fa";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../context/AuthContext";
 import gdgLogo from "../assets/logos/gdg_long.png";
@@ -33,12 +32,6 @@ export default function StudentSignIn() {
       else setMessage("Check your email to confirm your account, then sign in.");
     });
   };
-  const oauth = (provider) => run(async () => {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider, options: { redirectTo, ...(provider === "google" ? { queryParams: { prompt: "select_account" } } : {}) }
-    });
-    if (error) throw error;
-  });
   const reset = () => {
     if (!email.trim()) { setError("Enter your email first."); return; }
     run(async () => {
@@ -52,12 +45,6 @@ export default function StudentSignIn() {
       <img src={gdgLogo} alt="GDG on Campus Quantum University" />
       <h1>{mode === "signin" ? "Sign in" : "Create an account"}</h1>
       <p>Access your GDG QU dashboard, certificates and achievements.</p>
-      <p className="student-auth-provider-label">You can also sign in with</p>
-      <div className="student-auth-providers">
-        <button type="button" disabled={busy || loading} onClick={() => oauth("google")}><FaGoogle /> Google</button>
-        <button type="button" disabled={busy || loading} onClick={() => oauth("github")}><FaGithub /> GitHub</button>
-      </div>
-      <div className="student-auth-divider"><span>or use email</span></div>
       <form onSubmit={submit}>
         <label>Email address<input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
         <label>Password<input type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} required minLength={6} value={password} onChange={e => setPassword(e.target.value)} /></label>

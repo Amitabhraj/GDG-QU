@@ -3,14 +3,7 @@
 .student-auth-card img { width:210px; max-width:100%; margin-bottom:24px; }
 .student-auth-card h1 { font-size:32px; font-weight:700; letter-spacing:-.035em; margin:0 0 6px; }
 .student-auth-card p { color:#5f6368; margin:0 0 20px; }
-.student-auth-card .student-auth-provider-label { margin:0 0 8px; font-size:14px; text-align:center; }
-.student-auth-providers,.student-auth-card form { display:grid; gap:13px; }
-.student-auth-providers { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-.student-auth-providers button { min-width:0; padding:10px 5px; font-size:13px; white-space:nowrap; }
-.student-auth-providers button { display:flex; align-items:center; justify-content:center; gap:10px; border:1px solid #dadce0; border-radius:10px; padding:11px; background:white; color:#202124; font-weight:600; cursor:pointer; }
-.student-auth-providers button:hover { background:#f1f5fc; }
-.student-auth-divider { display:flex; align-items:center; gap:12px; color:#5f6368; font-size:13px; margin:20px 0; }
-.student-auth-divider::before,.student-auth-divider::after { content:""; height:1px; background:#dadce0; flex:1; }
+.student-auth-card form { display:grid; gap:13px; }
 .student-auth-card label { display:grid; gap:6px; font-size:14px; font-weight:600; }
 .student-auth-card input { border:1px solid #dadce0; border-radius:10px; padding:11px 12px; width:100%; font:inherit; }
 .student-auth-submit { background:#1a73e8; color:white; border:0; border-radius:10px; padding:12px; font-weight:700; cursor:pointer; }
