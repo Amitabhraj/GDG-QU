@@ -3,18 +3,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FiArrowLeft, FiAward, FiBookOpen, FiCalendar, FiCheckCircle, FiDownload, FiExternalLink, FiFolder, FiGitBranch, FiGrid, FiLogOut, FiMessageSquare, FiUser } from "react-icons/fi";
 import gdgLogo from "../assets/logos/gdg_long.png";
 import { supabase } from "../lib/supabase";
+import { portalUrl, readPortalJson } from "../lib/portal-api";
 import "./community-portal.css";
 
 const tabs = ["Overview","My Events","My Certificates","My Badges","My Projects","My Learning","Announcements","My Profile"];
 const icons = [FiGrid,FiCalendar,FiCheckCircle,FiAward,FiFolder,FiBookOpen,FiMessageSquare,FiUser];
 const chapterUrl = "https://gdg.community.dev/gdg-on-campus-quantum-university-roorkee-india/";
 async function request(path, token, body) {
-  const response = await fetch("/api/certificates/community/me" + path, {
+  const response = await fetch(portalUrl("community/me" + path), {
     method: body ? "POST" : "GET",
     headers: { Authorization:"Bearer " + token, "Content-Type":"application/json" },
     ...(body ? { body:JSON.stringify(body) } : {})
   });
-  const data = await response.json();
+  const data = await readPortalJson(response);
   if (!response.ok) throw Error(data.error || "Unable to load community data.");
   return data;
 }
@@ -110,7 +111,7 @@ export default function StudentCommunity() {
       </div>
       <Panel title="Projects & Contributions">
         <p>{approved} approved projects</p>
-        {contributions?.available ? <><p>{contributions.count}{contributions.has_more ? "+" : ""} commits in GDG-QU-Website</p>
+          {contributions?.available ? <><p>{contributions.count}{contributions.has_more ? "+" : ""} commits in mayo-byte07/GDG-QU</p>
           {contributions.commits.map(c => <article className="community-row" key={c.sha}><div><strong>{c.message}</strong><p>{c.date?.slice(0,10)}</p><External href={c.url}>View commit</External></div></article>)}</>
           : <p className="cert-muted">{contributions?.reason || "Contribution data appears after a GitHub profile is linked."}</p>}
       </Panel>
