@@ -1,5 +1,4 @@
-import { createSupabaseContext } from "@supabase/server";
-import { cleanText, isEmail, json, readJson, toWebRequest, writeAudit } from "./certificates.js";
+import { cleanText, getVerifiedContext, isEmail, json, readJson, toWebRequest, writeAudit } from "./certificates.js";
 
 const uuid = (v) => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
 const fail = (message, status = 400) => { throw Object.assign(new Error(message), { status }); };
@@ -116,8 +115,9 @@ export async function communityAdmin(req, ctx, admin, email, parts) {
 
 export async function communityStudent(req, parts) {
   const web = await toWebRequest(req);
-  const { data: ctx, error } = await createSupabaseContext(web, { auth: "user" });
-  if (error || !ctx?.userClaims?.sub) return json({ error: "Sign in required." }, 401);
+  const verified = await getVerifiedContext(web);
+  if (verified.response) return verified.response;
+  const ctx = verified.context;
   const db = ctx.supabaseAdmin;
   const { data: authData, error: authError } = await db.auth.admin.getUserById(ctx.userClaims.sub);
   const user = authData?.user;
@@ -135,7 +135,7 @@ export async function communityStudent(req, parts) {
     const cached = contributionCache.get(key);
     if (cached && cached.expires > Date.now()) return json(cached.data);
     try {
-      const response = await fetch("https://api.github.com/repos/GDG-QU/GDG-QU-Website/commits?per_page=100&author=" + encodeURIComponent(login), {
+      const response = await fetch("https://api.github.com/repos/mayo-byte07/GDG-QU/commits?per_page=100&author=" + encodeURIComponent(login), {
         headers: { Accept: "application/vnd.github+json", "User-Agent": "GDG-QU-Community" }, signal: AbortSignal.timeout(8000)
       });
       if (!response.ok) return json({ available: false, reason: "GitHub contributions are temporarily unavailable." });
